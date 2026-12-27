@@ -16,8 +16,8 @@
 
 /**
  * @package     tool_cronmonitor
- * @category    tool
- * @copyright   2016 Valery Fremaux <valery@gmail.com>
+ * @author      Valery Fremaux <valery.fremaux@gmail.com>
+ * @copyright   2016 Valery Fremaux (https://www.activeprolearn.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -32,23 +32,32 @@ require_once(dirname(dirname(dirname(dirname(dirname(__FILE__))))).'/lib/clilib.
 
 // Now get cli options.
 
-list($options, $unrecognized) = cli_get_params(array('help' => false,
-                                                     'file' => false,
-                                                     'mode' => false,
-                                                     'debug' => false,
-                                                     'host' => false,
-                                                     'user' => false,
-                                                     'verbose' => false,
-                                                     'savetest' => false),
-                                               array('h' => 'help',
-                                                     'H' => 'host',
-                                                     'm' => 'mode',
-                                                     'd' => 'debug',
-                                                     'f' => 'file',
-                                                     'u' => 'user',
-                                                     'v' => 'verbose',
-                                                     't' => 'savetest')
-                                               );
+[$options, $unrecognized] = cli_get_params(
+    [
+        'help' => false,
+        'file' => false,
+        'mode' => false,
+        'debug' => false,
+        'host' => false,
+        'user' => false,
+        'verbose' => false,
+        'savetest' => false,
+        'checkonly' => false,
+        'nocheck' => false,
+    ],
+    [
+        'h' => 'help',
+        'H' => 'host',
+        'm' => 'mode',
+        'd' => 'debug',
+        'f' => 'file',
+        'u' => 'user',
+        'v' => 'verbose',
+        't' => 'savetest',
+        'c' => 'checkonly',
+        'n' => 'nocheck',
+    ]
+);
 
 if ($unrecognized) {
     $unrecognized = implode("\n ", $unrecognized);
@@ -57,7 +66,8 @@ if ($unrecognized) {
 
 if ($options['help']) {
     $help = "
-Monitors the platform cron and checks ts sanity. Mails an alert if blocked or erroneous.
+Monitors the platform cron and checks its sanity. Mails an alert if blocked or erroneous.
+Also checks the health of the database (size of the lock_db and sessions tables) before the cron check.
 
 Options:
     -h, --help            Print out this help
@@ -69,6 +79,8 @@ Options:
     -u, --user            the system user that operates the script (via sudo). www-data as default.
     -v, --verbose         Verbose mode.
     -t, --savetest        Test saving the cronfails log (even if no error).
+    -c, --checkonly       Only run the health checks (no cron check). Exit code is 0 (fine), 1 (warning) or 2 (error).
+    -n, --nocheck         Skip the health checks.
 
 Example in crontab :
 0 */4 * * * /usr/bin/php admin/tool/cronmonitor/cli/cron.php -f /var/log/moodlecrons/moodle.myorg.org.cron.log > outputfile.log
@@ -87,13 +99,28 @@ if (!empty($options['host'])) {
 // Replay full config whenever. If vmoodle switch is armed, will switch now config.
 
 if (!defined('MOODLE_INTERNAL')) {
-    // If we are still in precheck, this means this is NOT a VMoodle install and full setup has already run.
-    // Otherwise we only have a tiny config at this location, sso run full config again forcing playing host if required.
+    /*
+     * If we are still in precheck, this means this is NOT a VMoodle install and full setup has already run.
+     * Otherwise we only have a tiny config at this location, so run full config again forcing playing host if required.
+     */
     require(dirname(dirname(dirname(dirname(dirname(__FILE__))))).'/config.php'); // Global moodle config file.
 }
 echo('Config check : playing for '.$CFG->wwwroot."\n");
 
 require_once($CFG->dirroot.'/admin/tool/cronmonitor/lib.php'); // Common cronmonitor libs.
+
+// Health checks run first: if the cron itself hangs, the alert has already been sent.
+if (empty($options['nocheck'])) {
+    $health = tool_cronmonitor_run_health_checks($options);
+    echo "Health checks:\n\t".implode("\n\t", $health->lines)."\n";
+    tool_cronmonitor_notify_health($health, $options);
+
+    if (!empty($options['checkonly'])) {
+        exit($health->level);
+    }
+} else if (!empty($options['checkonly'])) {
+    cli_error("--checkonly and --nocheck cannot be used together.\n");
+}
 
 if (empty($options['user'])) {
     $options['user'] = 'www-data';
@@ -102,6 +129,8 @@ if (empty($options['user'])) {
 if (empty($options['mode'])) {
     $options['mode'] = 'cli';
 }
+
+$phpbin = !empty($CFG->pathtophp) ? $CFG->pathtophp : PHP_BINARY;
 
 $debugcli = '';
 if (!empty($options['debug'])) {
@@ -113,58 +142,57 @@ if (!empty($options['debug'])) {
 if (!empty($options['file'])) {
     // We designated a file where the cron log was output.
     if (!file_exists($options['file'])) {
-        die('Error reading cron output file');
+        cli_error("Error reading cron output file {$options['file']}\n");
     }
 
-    // reads with share read lock, waits for a read lock.
-    if (is_readable($options['file'])) {
-        $outputstr = implode("\n", file($options['file']));
-    } else {
-        die("could not read in cronlog file {$options['file']}\n");
+    if (!is_readable($options['file'])) {
+        cli_error("could not read in cronlog file {$options['file']}\n");
     }
+    $outputstr = file_get_contents($options['file']);
 } else {
     if ($options['mode'] == 'cli') {
         // We play a cli cron.
-        $user = get_current_user(); // NOTE : Seems not working when sudoed
+        $user = tool_cronmonitor_get_running_user();
         echo "Running as user $user\n";
+        $cmd = escapeshellarg($phpbin).' '.escapeshellarg($CFG->dirroot.'/admin/cli/cron.php');
         if ($user != $options['user']) {
             echo "Sudoing\n";
-            $cmd = 'sudo -u '.$options['user'].' /usr/bin/php '.$CFG->dirroot.'/admin/cli/cron.php';
-        } else {
-            $cmd = '/usr/bin/php '.$CFG->dirroot.'/admin/cli/cron.php';
+            $cmd = 'sudo -u '.escapeshellarg($options['user']).' '.$cmd;
         }
 
         echo "Executing moodle cron $cmd\n";
-        $execres = exec($cmd, $output);
-        $outputstr = implode('', $output);
+        // Stderr is captured too, as fatal errors are written there.
+        exec($cmd.' 2>&1', $output);
+        $outputstr = implode("\n", $output);
     } else if ($options['mode'] == 'vcli') {
         // We play a vmoodle cli cron in a vmoodle environment.
-        $user = get_current_user();
+        $user = tool_cronmonitor_get_running_user();
         $cmd = '';
         if ($user != $options['user']) {
-            $cmd .= 'sudo -u '.$options['user'].' ';
+            $cmd .= 'sudo -u '.escapeshellarg($options['user']).' ';
         }
-        $cmd .= '/usr/bin/php ';
-        $cmd .= $CFG->dirroot.'/local/vmoodle/cli/cron.php --host="'.$options['host'].'" ';
+        $cmd .= escapeshellarg($phpbin).' ';
+        $cmd .= escapeshellarg($CFG->dirroot.'/local/vmoodle/cli/cron.php').' --host='.escapeshellarg($options['host']).' ';
         $cmd .= $debugcli;
 
         echo 'Executing vmoodle cron '.$cmd."\n";
-        $execres = exec($cmd, $output);
-        $outputstr = implode('', $output);
+        exec($cmd.' 2>&1', $output);
+        $outputstr = implode("\n", $output);
     } else {
         // We play a web curl cron.
-        $params = array();
+        $params = [];
+        $faulttype = '';
+        $notification = '';
 
         if (!empty($CFG->cronremotepassword)) {
-            $params = array('password' => $CFG->cronremotepassword);
+            $params = ['password' => $CFG->cronremotepassword];
         }
 
         $url = new moodle_url('/admin/cron.php', $params);
         $ch = curl_init();
 
         // Set URL and other appropriate options.
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, array("Content-Type: text/xml charset=UTF-8"));
+        curl_setopt($ch, CURLOPT_URL, $url->out(false));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
@@ -180,8 +208,8 @@ if (!empty($options['file'])) {
 
             if (!empty($CFG->proxyuser) and !empty($CFG->proxypassword)) {
                 $proxyauth = $CFG->proxyuser.':'.$CFG->proxypassword;
-                curl_setopt($ch, CURL_AUTHHTTP, CURLAUTH_BASIC);
-                curl_setopt($ch, CURL_PROXYAUTH, $proxyauth);
+                curl_setopt($ch, CURLOPT_PROXYAUTH, CURLAUTH_BASIC);
+                curl_setopt($ch, CURLOPT_PROXYUSERPWD, $proxyauth);
             }
 
             if (!empty($CFG->proxytype)) {
@@ -190,22 +218,21 @@ if (!empty($options['file'])) {
                 } else {
                     $proxytype = CURLPROXY_HTTP;
                 }
-                curl_setopt($ch, CURL_PROXYTYPE, $proxytype);
+                curl_setopt($ch, CURLOPT_PROXYTYPE, $proxytype);
             }
         }
 
         $outputstr = curl_exec($ch);
         $error = curl_error($ch);
-        $info = curl_getinfo($ch);
-
         $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        if ($httpcode != 200) {
-            $faulttype = 'HTTP RETURN ERROR';
-            $notification = '['.$CFG->wwwroot.'] CURL HTTP error on '.$url;
-        } else if (!empty($error)) {
+        // A transport error leaves the HTTP code at 0, so it must be tested first.
+        if (!empty($error)) {
             $faulttype = 'HTTP FETCH ERROR';
-            $notification = '['.$CFG->wwwroot.'] CURL error on '.$url;
+            $notification = '['.$CFG->wwwroot.'] CURL error on '.$url->out(false).' : '.$error;
+        } else if ($httpcode != 200) {
+            $faulttype = 'HTTP RETURN ERROR';
+            $notification = '['.$CFG->wwwroot.'] CURL HTTP error '.$httpcode.' on '.$url->out(false);
         }
 
         // Close cURL resource, and free up system resources.
@@ -213,11 +240,11 @@ if (!empty($options['file'])) {
 
         if (!empty($notification)) {
             $targets = tool_cronmonitor_get_notification_targets($options);
-            tool_cronmonitor_notify($targets, $faultype, $notification, $options);
+            tool_cronmonitor_notify($targets, $faulttype, $notification, $options);
             die("Done.\n");
         }
     }
 }
 
 // Does the two calls above plus getting notification in cronlogfile.
-send_notifications($outputstr, $options);
+tool_cronmonitor_send_notifications($outputstr, $options);

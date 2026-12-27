@@ -48,5 +48,18 @@ if ($hassiteconfig) {
     $label = get_string('configcronfailuresmaxfiles', 'tool_cronmonitor');
     $desc = get_string('configcronfailuresmaxfiles_desc', 'tool_cronmonitor');
     $default = 10;
-    $settings->add(new admin_setting_configtext('tool_cronmonitor/cronfailuresmaxfiles', $label, $desc, $default));
+    $settings->add(new admin_setting_configtext('tool_cronmonitor/cronfailuresmaxfiles', $label, $desc, $default, PARAM_INT));
+
+    // Database health checks.
+    $label = get_string('confighealthheading', 'tool_cronmonitor');
+    $desc = get_string('confighealthheading_desc', 'tool_cronmonitor');
+    $settings->add(new admin_setting_heading('tool_cronmonitor/healthheading', $label, $desc));
+
+    $thresholds = ['lockdbwarn', 'lockdberror', 'sessionswarn', 'sessionserror', 'sessionsstalewarn', 'sessionsstaleerror'];
+    foreach ($thresholds as $name) {
+        $label = get_string('config'.$name, 'tool_cronmonitor');
+        $desc = get_string('config'.$name.'_desc', 'tool_cronmonitor');
+        $default = \tool_cronmonitor\local\dbhealth::DEFAULTS[$name];
+        $settings->add(new admin_setting_configtext('tool_cronmonitor/'.$name, $label, $desc, $default, PARAM_INT));
+    }
 }
