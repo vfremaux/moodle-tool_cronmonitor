@@ -14,7 +14,20 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Checks tests.
+ *
+ * @package     tool_cronmonitor
+ * @author      Valery Fremaux <valery.fremaux@gmail.com>
+ * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
+ * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace tool_cronmonitor;
+
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
 use core\check\result;
 use tool_cronmonitor\check\lockdb;
@@ -24,7 +37,6 @@ use tool_cronmonitor\check\sessions;
  * Tests for the database health checks.
  *
  * @package     tool_cronmonitor
- * @category    test
  * @author      Valery Fremaux <valery.fremaux@gmail.com>
  * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -33,7 +45,6 @@ use tool_cronmonitor\check\sessions;
  * @covers      \tool_cronmonitor\local\dbhealth
  */
 final class check_test extends \advanced_testcase {
-
     /**
      * The lock table check goes from OK to warning to error as rows are added.
      */
