@@ -18,7 +18,6 @@
  * Version details.
  *
  * @package     tool_cronmonitor
- * @category    tool
  * @author      Valery Fremaux <valery.fremaux@gmail.com>
  * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -38,4 +37,4 @@ $plugin->maturity = MATURITY_STABLE;
 $plugin->supported = [403, 405];
 
 // Non moodle attributes.
-$plugin->codeincrement = '4.5.0004';
+$plugin->codeincrement = '4.5.0005';

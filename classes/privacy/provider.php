@@ -24,7 +24,6 @@ namespace tool_cronmonitor\privacy;
  * Privacy provider: this plugin stores no personal data.
  *
  * @package     tool_cronmonitor
- * @category    tool
  * @copyright   2016 Valery Fremaux <valery.fremaux@gmail.com>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

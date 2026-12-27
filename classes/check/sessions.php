@@ -14,6 +14,15 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Checks the size of the sessions table, and that expired sessions are really garbage collected.
+ *
+ * @package     tool_cronmonitor
+ * @author      Valery Fremaux <valery.fremaux@gmail.com>
+ * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
+ * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace tool_cronmonitor\check;
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
@@ -31,13 +40,11 @@ use tool_cronmonitor\local\dbhealth;
  * (Redis, files) it simply stays empty and the check reports OK.
  *
  * @package     tool_cronmonitor
- * @category    tool
  * @author      Valery Fremaux <valery.fremaux@gmail.com>
  * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class sessions extends check {
-
     /**
      * Measures the table and builds the result.
      * @return result

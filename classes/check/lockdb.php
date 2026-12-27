@@ -14,6 +14,15 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Checks that the lock_db table of the database lock factory does not grow out of control.
+ *
+ * @package     tool_cronmonitor
+ * @author      Valery Fremaux <valery.fremaux@gmail.com>
+ * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
+ * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace tool_cronmonitor\check;
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
@@ -25,16 +34,14 @@ use core\check\result;
 use tool_cronmonitor\local\dbhealth;
 
 /**
- * Checks that the lock_db table of the database lock factory does not grow out of control.
+ * Checks that the lock_db table.
  *
  * @package     tool_cronmonitor
- * @category    tool
  * @author      Valery Fremaux <valery.fremaux@gmail.com>
  * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class lockdb extends check {
-
     /**
      * Measures the table and builds the result.
      * @return result

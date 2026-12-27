@@ -15,13 +15,13 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Plugins local library.
+ *
  * @package     tool_cronmonitor
- * @category    tool
- * @copyright   2016 Valery Fremaux <valery@edunao.com>
+ * @author      Valery Fremaux <valery.fremaux@gmail.com>
+ * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-defined('MOODLE_INTERNAL') || die();
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
@@ -84,7 +84,6 @@ function tool_cronmonitor_send_notifications($outputstr, $options = []) {
         $notification = '['.$CFG->wwwroot.'] Empty cron output. ';
         $notification .= 'This is NOT an expected situation and may denote cron execution silent failure'."\n";
     } else {
-
         echo ("Output : ".$outputstr);
 
         if (preg_match('/Cron script completed correctly/', $outputstr)) {
@@ -149,7 +148,6 @@ function tool_cronmonitor_get_notification_targets($options) {
     } else {
         $usernames = explode(',', $userstosendto);
         foreach ($usernames as $un) {
-
             $un = trim($un);
             if ($un === '') {
                 continue;
@@ -210,7 +208,6 @@ function tool_cronmonitor_notify($targets, $faulttype, $notification, $options =
 
     $positivemail = $DB->get_field('config_plugins', 'value', ['plugin' => 'tool_cronmonitor', 'name' => 'positivemail']);
     if (!empty($faulttype)) {
-
         if (!empty($options['verbose'])) {
             echo "Cron Monitor State:\n";
             echo "Fault Type : ".$faulttype."\n";
