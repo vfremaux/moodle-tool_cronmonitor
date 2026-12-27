@@ -40,7 +40,6 @@ use tool_cronmonitor\local\dbhealth;
  * (Redis, files) it simply stays empty and the check reports OK.
  *
  * @package     tool_cronmonitor
- * @category    tool
  * @author      Valery Fremaux <valery.fremaux@gmail.com>
  * @copyright   2016 Valery Fremaux (http://www.mylearningfactory.com)
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
