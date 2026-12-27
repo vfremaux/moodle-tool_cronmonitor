@@ -16,6 +16,10 @@
 
 namespace tool_cronmonitor\local;
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 use core\check\result;
 
 /**

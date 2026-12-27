@@ -20,3 +20,6 @@ Another cron that monitors moodle cron health
 php admin/tool/cronmonitor/cli/cron.php --checkonly   # health checks only, exit code 0 (fine), 1 (warning), 2 (error)
 php admin/tool/cronmonitor/cli/cron.php --nocheck     # skip the health checks
 ```
+
+2026102100 (X.X.0004) : Coding style: the PSR12 operator spacing rules are now disabled at the top of the PHP files, as string concatenations are
+written without spaces. No functional change.
