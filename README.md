@@ -25,3 +25,6 @@ php admin/tool/cronmonitor/cli/cron.php --nocheck     # skip the health checks
 written without spaces. No functional change.
 
 2026102100 (X.X.0005) : Coding style: useless MOODLE_INTERNAL checks are removed from the PHP files that only declare a class.
+
+2026102100 (X.X.0006) : Coding style: phpcs and phpmd fixes (docblocks, short arrays, language strings order, unused
+variables...). No functional change.

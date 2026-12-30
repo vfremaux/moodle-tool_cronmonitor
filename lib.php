@@ -26,6 +26,7 @@
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
 use core\check\result;
 
@@ -71,6 +72,7 @@ function tool_cronmonitor_get_running_user() {
  * We have a cron output got from a cronlogfile. Analyse and notify.
  * @param string $outputstr The cron output.
  * @param array $options Options come from CLI or task launcher.
+ * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  */
 function tool_cronmonitor_send_notifications($outputstr, $options = []) {
     global $CFG;
@@ -132,6 +134,7 @@ function tool_cronmonitor_send_notifications($outputstr, $options = []) {
 /**
  * Establishes the list of recipients to notify.
  * @param array $options Options come from CLI or task launcher
+ * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  */
 function tool_cronmonitor_get_notification_targets($options) {
     global $DB, $CFG;
@@ -197,6 +200,7 @@ function tool_cronmonitor_get_notification_targets($options) {
  * @param string $faulttype The type of fault. Empty if there is no fault.
  * @param string $notification The message.
  * @param array $options
+ * @SuppressWarnings(PHPMD.CyclomaticComplexity)
  */
 function tool_cronmonitor_notify($targets, $faulttype, $notification, $options = []) {
     global $DB, $SITE;
